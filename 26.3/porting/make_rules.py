@@ -211,6 +211,19 @@ def add_shared(rules):
 
 def add_nef(rules):
     g = P + 'client/gui/'
+    # These are reads made by the old mod, including the bundled MoulConfig.
+    # Keep original SDL events intact when the mod delegates to vanilla.
+    rules.bridge(P + 'client/input/MouseButtonEvent', 'button', 'legacyMouse', 'I')
+    input_adapter = 'com/nef/notenoughfakepixel/platform/NefInput'
+    key = P + 'client/input/KeyEvent'
+    constants = GL + 'platform/InputConstants'
+    rules.method(key, '<init>', '(III)V', input_adapter, 'event', desc(key, *'III'), op='constructor')
+    rules.method(key, 'key', '()I', input_adapter, 'key', desc('I', key), op='static')
+    rules.method(constants, 'isKeyDown', desc('Z', GL + 'platform/Window', 'I'), input_adapter, 'held')
+    rules.method(constants + '$Type', 'getOrCreate', desc(constants + '$Key', 'I'), input_adapter, 'binding',
+                 desc(constants + '$Key', constants + '$Type', 'I'), op='static')
+    rules.method(constants + '$Key', 'getValue', '()I', input_adapter, 'value',
+                 desc('I', constants + '$Key'), op='static')
     helper = 'com/nef/notenoughfakepixel/platform/NefGuiCompat'
     game_renderer = P + 'client/renderer/GameRenderer'
     render_state = P + 'client/renderer/state/gui/GuiRenderState'

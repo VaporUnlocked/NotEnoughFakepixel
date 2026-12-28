@@ -9,6 +9,8 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 from zipfile import ZipFile
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from catalog import prepare
 
 
 PINNED = {
@@ -40,6 +42,7 @@ def build(args, work):
         shutil.copyfile(source / script, work / script)
     port = work / 'porting'
     shutil.copytree(source / 'porting', port)
+    prepare(args.catalog, port / 'catalog.json')
     libraries = work / 'fabric-26.3-libs'
     libraries.mkdir()
     for jar in args.runtime_libraries.glob('*.jar'):
@@ -77,7 +80,8 @@ def main():
     parser = ArgumentParser(description=__doc__)
     for name in ('base', 'yarn', 'mojang', 'fabric-api', 'runtime-libraries'):
         parser.add_argument('--' + name, type=Path, required=True)
-    parser.add_argument('--output', type=Path, default=Path('build/notenoughfakepixel-1.2.6-dev-mc26.3.jar'))
+    parser.add_argument('--catalog', type=Path, help='Offline copy of the pinned itemData.json')
+    parser.add_argument('--output', type=Path, default=Path('build/notenoughfakepixel-1.2.6-dev.2-mc26.3.jar'))
     args = parser.parse_args()
     for name in ('base', 'yarn', 'mojang', 'fabric_api'):
         verify(getattr(args, name), name)

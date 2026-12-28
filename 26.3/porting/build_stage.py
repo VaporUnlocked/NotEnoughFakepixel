@@ -64,14 +64,21 @@ def main():
     wrapper_classpath = os.pathsep.join(str(p) for p in [*jars, original, compile_extras])
     new_sources = [str(path) for path in source.rglob('*.java')]
     new_sources += [str(path) for path in (port / 'common').glob('*.java')]
-    compiled = subprocess.run([javac, '--release', '25', '-proc:none', '-cp', wrapper_classpath, '-d', str(classes), *new_sources])
+    compiled = subprocess.run([javac, '--release', '25', '-encoding', 'UTF-8', '-proc:none', '-cp', wrapper_classpath, '-d', str(classes), *new_sources])
     if compiled.returncode:
         raise SystemExit(compiled.returncode)
     with ZipFile(original) as mod, ZipFile(game) as minecraft:
+        catalog = classes / 'assets' / 'notenoughfakepixel' / 'catalog.json'
+        catalog.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(port / 'catalog.json', catalog)
+        defaults = catalog.parent / 'repository'
+        defaults.mkdir(exist_ok=True)
+        for feed in ('fairysouls.json', 'accessories.json', 'pets.json'):
+            shutil.copyfile(port / 'repository' / feed, defaults / feed)
         metadata = json.loads(mod.read('fabric.mod.json'))
         if args.output and (args.no_mixins or args.omit):
             raise SystemExit('An output artifact requires every mixin to be enabled.')
-        metadata['version'] = metadata['version'].split('+')[0] + ('+mc26.3' if args.output else '+mc26.3.dev')
+        metadata['version'] = '1.2.6-dev.2+mc26.3' if args.output else '1.2.6-dev.2+mc26.3.test'
         deps = metadata['depends']
         for old in list(deps.keys()):
             if old.startswith('fabric-') and old != 'fabric-language-kotlin':
